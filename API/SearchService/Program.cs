@@ -71,7 +71,7 @@ builder.Services.AddAutoMapper(p => { }, typeof(Program).Assembly);
 builder.Services.AddScoped<SearchServiceSql>();
 builder.Services.AddScoped<TagSearchService>();
 builder.Services.AddScoped<SearchProceduresService>();
-
+builder.Services.AddScoped<GrpcCommunicationService>();
 builder.Services.AddMassTransit(p =>
 {
     p.AddConsumersFromNamespaceContaining<AuctionConsumer>();
@@ -98,6 +98,7 @@ builder.Services.AddOpenTelemetry().WithMetrics(opt => opt
 );
 builder.Services.AddScoped<GrpcElkClient>();
 builder.Services.AddScoped<GrpcTagClient>();
+builder.Services.AddScoped<GrpcCommunicationClient>();
 //запускаем сервис по получению настроек системы - получаем параметр AdminMode - в административном ли
 //режиме система. Если да - разрашаем работу с системой только администратору, остальным пользователям
 //отдаем уведомление о работах в системе
@@ -107,6 +108,7 @@ builder.Services.AddHttpClient<SettingsHttpClient>(config =>
 {
     config.Timeout = TimeSpan.FromSeconds(300);
 });
+builder.Services.AddHttpContextAccessor();
 var app = builder.Build();
 
 //для корректной работе с датами в PostgreSql

@@ -1,6 +1,7 @@
 using Common.Contracts;
 using Common.Contracts.Auction;
 using Common.Contracts.ELKSearch;
+using MassTransit.Initializers;
 using Microsoft.EntityFrameworkCore;
 using SearchService.Data;
 using SearchService.DTO;
@@ -11,11 +12,16 @@ public class SearchServiceSql
 {
     private readonly SearchDbContext _context;
     private readonly GrpcElkClient _grpcElkClient;
+    private readonly GrpcCommunicationService _grpcCommunicationService;
+    private readonly TagSearchService _tagSearchService;
 
-    public SearchServiceSql(SearchDbContext context, GrpcElkClient grpcElkClient)
+    public SearchServiceSql(SearchDbContext context, GrpcElkClient grpcElkClient, GrpcCommunicationService grpcCommunicationService,
+        TagSearchService tagSearchService)
     {
         _context = context;
         _grpcElkClient = grpcElkClient;
+        _grpcCommunicationService = grpcCommunicationService;
+        _tagSearchService = tagSearchService;
     }
 
     //SQL поиск по частичному точному совпадению в полях title, properties
@@ -24,12 +30,48 @@ public class SearchServiceSql
     {
         var query = _context.AuctionItems.AsQueryable();
         query = query.Where(p => p.Commited);
+        //используем HashSet для накопления ID аукционов - не будет дубликатов ID
+        var auctionIDs = new HashSet<Guid>();
         if (!string.IsNullOrEmpty(searchParams.SearchTerm))
         {
-            query = query.Where(p => p.Title.ToLower().Contains(searchParams.SearchTerm.ToLower()) ||
-            p.Properties.ToLower().Contains(searchParams.SearchTerm.ToLower()) ||
-            p.Description.ToLower().Contains(searchParams.SearchTerm.ToLower()));
+            //поиск по содержимому аукционов
+            if (searchParams.AdvSearchParam.Any(p => p == "Auction"))
+            {
+                //сохраняем найденные в аукционах ID аукционов
+                foreach (var item in await _context.AuctionItems.Where(p =>
+                    p.Title.ToLower().Contains(searchParams.SearchTerm.ToLower()) ||
+                    p.Properties.ToLower().Contains(searchParams.SearchTerm.ToLower()) ||
+                    p.Description.ToLower().Contains(searchParams.SearchTerm.ToLower()))
+                    .Select(p => p.ItemId).ToListAsync())
+                {
+                    auctionIDs.Add(item);
+                }
+            }
+            //поиск в комментах
+            if (searchParams.AdvSearchParam.Any(p => p == "Comment"))
+            {
+                //сохраняем найденные в комментах ID аукционов
+                foreach (var item in await _grpcCommunicationService.GetCommunicationAuctionItems(searchParams))
+                {
+                    auctionIDs.Add(item);
+                }
+            }
+            //поиск в тегах
+            if (searchParams.AdvSearchParam.Any(p => p == "Tag"))
+            {
+                //сохраняем найденные в тегах ID аукционов
+                foreach (var item in await _tagSearchService.GetTagAuctionIds(searchParams))
+                {
+                    auctionIDs.Add(item);
+                }
+            }
         }
+        //если бесть результат поиска - отбираем по найденным ID аукционов
+        if (!string.IsNullOrEmpty(searchParams.SearchTerm))
+        {
+            query = query.Where(p => auctionIDs.Contains(p.ItemId));
+        }
+
         //сортировка в зависимости от текстового параметра OrderBy
         query = searchParams.OrderBy switch
         {

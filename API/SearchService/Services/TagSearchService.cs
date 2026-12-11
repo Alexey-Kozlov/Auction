@@ -72,4 +72,21 @@ public class TagSearchService
             }
         };
     }
+
+    //поиск аукционов по сообщениям пользователей
+    public async Task<List<Guid>> GetTagAuctionIds(SearchParamsDTO searchParams)
+    {
+        // делаем запрос к микросервису тегов для получения списка ID аукционов,
+        // содержащих часть указанной поисковой фразы
+        var query = new SqlQuery
+        {
+            Text = "select * from \"TagItems\" where \"Tag\" ilike {0}"
+        };
+        query.Parameters.Add("%" + searchParams.SearchTerm + "%");
+        query.Text += " limit 3000";
+        //получили список ID аукционов, где встречается в тегах указанная поисковая фраза
+        var _auctionIdList = await _grpcTagClient.GetTagAuctionItems(query);
+        return _auctionIdList.Result.ToList();
+
+    }
 }

@@ -13,8 +13,8 @@
     <PackageReference Include="AutoMapper" Version="17.0.0" />
     <PackageReference Include="MassTransit.Kafka" Version="8.5.7" />
     <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.7" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -27,6 +27,10 @@
     <PackageReference Include="VaultSharp" Version="1.17.5.1" />
     <PackageReference Include="Grpc.AspNetCore" Version="2.85.0" />    
   </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>    
 
   <ItemGroup>
     <Protobuf Include="Protos/sourcing.proto" GrpcServices="Server" />

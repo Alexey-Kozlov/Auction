@@ -63,12 +63,14 @@ export default function Search() {
       });
       return;
     }
+    if (!CheckFilterParameter()) return;
     //функцией api.util.resetApiState() - полностью удаляем кеш RTK для списка аукционов,чтобы были только свежие данные
     dispatch(api.util.resetApiState());
     //выставляем параметр поиска - после этого срабатывает обновление отображаемых аукционов в Listings.tsx
     dispatch(
       setParams({
         searchTerm: search,
+        advSearchParam: advSearchItems,
         searchAdv: '',
         pageNumber: 1,
         firstPage: 0,
@@ -100,21 +102,7 @@ export default function Search() {
       });
       return;
     }
-    if (advSearchItems.length === 0) {
-      toastMessage!.show({
-        severity: 'success',
-        life: 5000,
-        className: 'bg-white',
-        content: (props) => (
-          <MessageToast
-            message="Необходимо выбрать хотя бы одну область поиска - Аукционы, Обсуждения или Теги "
-            toastType={ToastType.Error}
-          />
-        ),
-      });
-      return;
-    }
-
+    if (!CheckFilterParameter()) return;
     //функцией api.util.resetApiState() - полностью удаляем кеш RTK, иначе в пейджинге на других
     //страницах останутся старые данные
     dispatch(api.util.resetApiState());
@@ -133,6 +121,24 @@ export default function Search() {
     if (location.pathname !== '/') {
       navigate('/');
     }
+  };
+
+  const CheckFilterParameter = (): boolean => {
+    if (advSearchItems.length === 0) {
+      toastMessage!.show({
+        severity: 'success',
+        life: 5000,
+        className: 'bg-white',
+        content: (props) => (
+          <MessageToast
+            message="Необходимо выбрать хотя бы одну область поиска - Аукционы, Обсуждения или Теги "
+            toastType={ToastType.Error}
+          />
+        ),
+      });
+      return false;
+    }
+    return true;
   };
 
   //для сброса значений поиска при щелчке на сброс фильтров
